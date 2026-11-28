@@ -165,6 +165,7 @@
     velocity: { x: 0, z: 0 },
 
     init() {
+      if (this.renderer) return;
       // Scene
       this.scene = new THREE.Scene();
       this.scene.background = new THREE.Color(0x020204);

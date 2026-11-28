@@ -432,7 +432,7 @@
     }
     if(t>12){uiCtx.font='8px "Press Start 2P"';uiCtx.fillStyle=`rgba(50,40,60,${Math.min(1,(t-12)*0.2)})`;
       uiCtx.fillText('Pressione ESC para voltar',330,480);
-      if(keys['Escape']){keys['Escape']=false;state.mode='title';state.endingTimer=0;state.ending=null;}}
+      if(keys['Escape']) returnToTitle();}
   }
 
   // Main loop
@@ -443,7 +443,7 @@
   function gameLoop(ts) {
     const dt = Math.min(0.1, (ts-lastTime)/1000); lastTime = ts;
 
-    if (state.mode === 'playing') {
+    if (state.mode === 'playing' && document.pointerLockElement) {
       if (!DLG.active && fadeDir === 0 && chapterTitleTimer <= 0) {
         G.World3D.update(dt, keys, state.sanity);
 
@@ -603,19 +603,38 @@
     requestAnimationFrame(gameLoop);
   }
 
+  function returnToTitle() {
+    keys['Escape'] = false;
+    state.mode = 'title';
+    state.endingTimer = 0;
+    state.ending = null;
+    if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
+    document.getElementById('click-to-start').style.display = 'flex';
+    const start = document.getElementById('start-game');
+    start.textContent = 'Iniciar jogo';
+    start.focus();
+  }
+
   function startGame() {
     state.mode = 'playing';
     state.flags = {};
     state.ending = null;
     state.sanity = 100;
     state.endingPlayed = false;
+    state._memoryTimer = 0;
+    roomVisits = {};
+    for (const id of Object.keys(interactCounts)) delete interactCounts[id];
+    Object.assign(DLG, { active:false, text:'', display:'', idx:0, timer:0, queue:[], options:null, sel:0, isThought:false, onComplete:null });
+    fadeAlpha = fadeDir = 0;
+    pendingRoom = stareTarget = null;
+    stareTimer = 0;
+    itemPickupAnim = null;
     inventory.length = 0;
     showInventory = false;
     shadow.active = false; shadow.cooldown = 0;
     loadChapter(1);
     try { G.Audio.init(); G.Audio.startDrone(); } catch(e){}
     lastTime = performance.now();
-    requestAnimationFrame(gameLoop);
   }
 
   function requestMouseCapture() {
@@ -636,6 +655,8 @@
   window.addEventListener('load', () => {
     const uiCanvas = document.getElementById('ui-canvas');
     uiCtx = uiCanvas.getContext('2d');
+
+    requestAnimationFrame(gameLoop);
 
     const overlay = document.getElementById('click-to-start');
     const button = document.getElementById('start-game');
@@ -668,6 +689,7 @@
     });
 
     document.addEventListener('pointerlockchange', () => {
+      button.textContent = state.mode === 'playing' && !document.pointerLockElement ? 'Retomar jogo' : 'Iniciar jogo';
       if (document.pointerLockElement) {
         overlay.style.display = 'none';
         status.textContent = '';

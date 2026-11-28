@@ -2,9 +2,20 @@
 (function() {
   'use strict';
   const W = 960, H = 540;
-  const keys = {};
-  window.addEventListener('keydown', e => { keys[e.code] = true; if(e.key==='Enter')keys['Enter']=true; if(e.code==='Tab'){e.preventDefault();keys['Tab']=true;} });
-  window.addEventListener('keyup', e => { keys[e.code] = false; if(e.key==='Enter')keys['Enter']=false; });
+  const keys = Object.create(null);
+  const oneShotKeys = new Set(['KeyE', 'Enter', 'Space', 'Tab', 'Escape']);
+  function clearKeys() {
+    for (const key of Object.keys(keys)) delete keys[key];
+  }
+  window.addEventListener('keydown', event => {
+    const playing = state.mode === 'playing' && document.pointerLockElement;
+    if (!playing && !(state.mode === 'ending' && event.code === 'Escape')) return;
+    if (playing && ['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
+    if (!event.repeat || !oneShotKeys.has(event.code)) keys[event.code] = true;
+  });
+  window.addEventListener('keyup', event => { keys[event.code] = false; });
+  window.addEventListener('blur', clearKeys);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearKeys(); });
 
   const state = { mode:'title', flags:{}, ending:null, chapter:1, sanity:100, endingTimer:0 };
 
@@ -689,6 +700,7 @@
     });
 
     document.addEventListener('pointerlockchange', () => {
+      clearKeys();
       button.textContent = state.mode === 'playing' && !document.pointerLockElement ? 'Retomar jogo' : 'Iniciar jogo';
       if (document.pointerLockElement) {
         overlay.style.display = 'none';

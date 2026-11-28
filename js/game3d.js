@@ -181,7 +181,7 @@
     roomVisits[roomId] = (roomVisits[roomId]||0)+1;
     G.World3D.loadRoom(roomId);
     const def = G.World3D.getRoomDef(roomId);
-    if (def) G.World3D.spawnPlayer(sx||def.width/2, sz||def.depth/2);
+    if (def) G.World3D.spawnPlayer(sx ?? def.width / 2, sz ?? def.depth / 2);
   }
 
   function transitionTo(roomId, sx, sz) {
@@ -190,7 +190,8 @@
     try { G.Audio.sfx.door(); } catch(e){}
   }
 
-  function checkProgress() {
+  function checkProgress(dt) {
+    if (DLG.active || fadeDir !== 0 || chapterTitleTimer > 0) return;
     const f = state.flags;
     // Chapter transitions based on objectives
     if(state.chapter===1 && allObjectivesComplete() && !f.ch1done){
@@ -235,9 +236,9 @@
       },3000);
     }
     // Memory fragments ch3 - increased frequency + guaranteed timer fallback
-    if(state.chapter>=3 && !DLG.active){
-      state._memoryTimer = (state._memoryTimer||0) + 0.016;
-      const shouldTrigger = Math.random()<0.005 || (state._memoryTimer > 30 && (f.visitedMemory||0) < 2);
+    if(state.chapter>=3 && state.chapter<5 && !DLG.active){
+      state._memoryTimer = (state._memoryTimer||0) + dt;
+      const shouldTrigger = Math.random() < (1 - Math.pow(1 - 0.005, dt * 60)) || (state._memoryTimer > 30 && (f.visitedMemory||0) < 2);
       if(shouldTrigger && (f.visitedMemory||0) < 4){
         state._memoryTimer = 0;
         const fr=['memory_wife_death_1','memory_daughter'][Math.floor(Math.random()*2)];
@@ -249,12 +250,12 @@
       }
     }
     // Shadow entity activation (chapter 3+)
-    if(state.chapter>=3 && !shadow.active && shadow.cooldown<=0 && Math.random()<0.001){
+    if(state.chapter>=3 && state.chapter<5 && !DLG.active && !shadow.active && shadow.cooldown<=0 && Math.random() < (1 - Math.pow(1 - 0.001, dt * 60))){
       shadow.active=true; shadow.cooldown=60;
       const def=G.World3D.getRoomDef(G.World3D.currentRoomId);
       if(def){shadow.x=Math.random()*def.width;shadow.z=Math.random()*def.depth;}
     }
-    if(shadow.cooldown>0) shadow.cooldown-=0.016;
+    if(shadow.cooldown>0) shadow.cooldown-=dt;
   }
 
   // UI Canvas
@@ -598,7 +599,7 @@
       DLG.update(dt);
       G.World3D.render();
       renderUI(dt);
-      checkProgress();
+      checkProgress(dt);
 
       // Ending trigger
       if(state.ending&&!state.endingPlayed){

@@ -1,6 +1,6 @@
 # Memórias Partidas
 
-Jogo narrativo de terror psicológico em primeira pessoa. Explore um apartamento, examine objetos e encontre fragmentos de memória para reconstituir a história de André Meira. As escolhas alteram o desfecho.
+Jogo narrativo de terror psicológico em primeira pessoa. Explore um apartamento, examine objetos e encontre fragmentos de memória para reconstituir a história de Alexandre Meira. As escolhas alteram o desfecho.
 
 > **Aviso de conteúdo:** inclui imagens intermitentes, deformações visuais e sons súbitos.
 

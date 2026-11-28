@@ -612,11 +612,24 @@
     inventory.length = 0;
     showInventory = false;
     shadow.active = false; shadow.cooldown = 0;
-    G.World3D.init();
     loadChapter(1);
     try { G.Audio.init(); G.Audio.startDrone(); } catch(e){}
     lastTime = performance.now();
     requestAnimationFrame(gameLoop);
+  }
+
+  function requestMouseCapture() {
+    const report = () => {
+      const status = document.getElementById('start-status');
+      status.textContent = 'A captura do mouse foi recusada. Clique para tentar novamente.';
+      document.getElementById('click-to-start').style.display = 'flex';
+    };
+    try {
+      const result = document.body.requestPointerLock();
+      if (result && typeof result.catch === 'function') result.catch(report);
+    } catch (error) {
+      report();
+    }
   }
 
   // Init
@@ -625,16 +638,49 @@
     uiCtx = uiCanvas.getContext('2d');
 
     const overlay = document.getElementById('click-to-start');
-    document.getElementById('start-game').addEventListener('click', () => {
+    const button = document.getElementById('start-game');
+    const status = document.getElementById('start-status');
+    button.addEventListener('click', () => {
+      if (state.mode === 'playing' && !document.pointerLockElement) {
+        requestMouseCapture();
+        return;
+      }
+      if (state.mode !== 'title') return;
+      if (!window.THREE || !window.G || !G.World3D || !G.Story || !uiCtx) {
+        status.textContent = 'Recursos do jogo indisponíveis. Verifique a conexão e recarregue a página.';
+        return;
+      }
+      if (typeof document.body.requestPointerLock !== 'function') {
+        status.textContent = 'O modo 3D exige um navegador com captura do mouse.';
+        return;
+      }
+      try {
+        G.World3D.init();
+      } catch (error) {
+        status.textContent = 'Não foi possível iniciar o WebGL. Verifique a aceleração gráfica e recarregue a página.';
+        console.error(error);
+        return;
+      }
+      status.textContent = '';
       overlay.style.display = 'none';
-      document.body.requestPointerLock();
       startGame();
+      requestMouseCapture();
+    });
+
+    document.addEventListener('pointerlockchange', () => {
+      if (document.pointerLockElement) {
+        overlay.style.display = 'none';
+        status.textContent = '';
+      } else if (state.mode === 'playing') {
+        overlay.style.display = 'flex';
+        status.textContent = 'Jogo pausado. Clique para retomar.';
+      }
     });
 
     // Re-lock pointer on click
-    document.addEventListener('click', () => {
-      if (state.mode === 'playing' && !document.pointerLockElement) {
-        document.body.requestPointerLock();
+    document.addEventListener('click', event => {
+      if (state.mode === 'playing' && !document.pointerLockElement && !overlay.contains(event.target)) {
+        requestMouseCapture();
       }
     });
   });

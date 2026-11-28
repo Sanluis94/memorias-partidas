@@ -14,11 +14,13 @@
     <div id="three-container"></div>
     <canvas id="ui-canvas" width="960" height="540"></canvas>
     <div id="crosshair">+</div>
-    <div id="click-to-start">
+    <div id="click-to-start" aria-labelledby="game-title">
       <div class="start-content">
-        <h1>MEMÓRIAS PARTIDAS</h1>
+        <h1 id="game-title">MEMÓRIAS PARTIDAS</h1>
         <p class="subtitle">Um pesadelo quântico</p>
-        <p class="instruction">Clique para iniciar</p>
+        <button id="start-game" type="button">Iniciar jogo</button>
+        <p class="instruction">WASD: mover &middot; E: interagir &middot; Tab: invent&aacute;rio</p>
+        <p id="start-status" role="status"></p>
       </div>
     </div>
   </div>

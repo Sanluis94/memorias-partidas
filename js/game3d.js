@@ -625,7 +625,7 @@
     uiCtx = uiCanvas.getContext('2d');
 
     const overlay = document.getElementById('click-to-start');
-    overlay.addEventListener('click', () => {
+    document.getElementById('start-game').addEventListener('click', () => {
       overlay.style.display = 'none';
       document.body.requestPointerLock();
       startGame();

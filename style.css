@@ -71,3 +71,12 @@ body {
   0%,100% { opacity: 0.3; }
   50% { opacity: 0.8; }
 }
+
+/* Keep the title readable and the start action keyboard-accessible. */
+#click-to-start { cursor: auto; padding: 24px; }
+.start-content h1 { color: #db8093; font-size: clamp(16px, 4vw, 28px); letter-spacing: .1em; line-height: 1.5; }
+.start-content .subtitle { color: #c8a6ae; margin-bottom: 28px; line-height: 1.8; }
+.start-content .instruction, #start-status { color: #c6b8ce; font-size: 10px; margin-top: 16px; line-height: 1.8; animation: none; }
+#start-game { background: #391724; color: #fff0f4; border: 2px solid #b85f7c; padding: 14px 16px; min-height: 44px; font: inherit; line-height: 1.5; cursor: pointer; }
+#start-game:focus-visible { outline: 3px solid #fff0f4; outline-offset: 4px; }
+#start-game:disabled { opacity: .6; cursor: not-allowed; }

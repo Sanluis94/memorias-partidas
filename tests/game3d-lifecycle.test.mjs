@@ -12,7 +12,7 @@ const instrumented = source.replace(/\}\)\(\);\s*$/, `
 })();`);
 assert.notEqual(source, instrumented);
 
-function boot({ hasThree = true, rejectCapture = false } = {}) {
+function boot({ hasThree = true, rejectCapture = false, legacyDenial = false, instantDialogue = false } = {}) {
   const createTarget = () => ({
     listeners: new Map(), style: {}, focused: false,
     addEventListener(event, callback) {
@@ -28,8 +28,11 @@ function boot({ hasThree = true, rejectCapture = false } = {}) {
   const overlay = createTarget();
   const button = createTarget();
   const status = createTarget();
+  const volume = createTarget();
+  const level = createTarget();
+  const instant = createTarget();
   const ids = {
-    'click-to-start': overlay, 'start-game': button, 'start-status': status,
+    'click-to-start': overlay, 'start-game': button, 'start-status': status, 'audio-volume': volume, 'audio-volume-value': level, 'instant-dialogue': instant,
     'ui-canvas': { getContext: () => ({}) }
   };
   document.getElementById = id => ids[id];
@@ -40,13 +43,19 @@ function boot({ hasThree = true, rejectCapture = false } = {}) {
   };
   document.body = {
     requestPointerLock() {
+      if (legacyDenial) return document.emit('pointerlockerror');
       if (rejectCapture) return Promise.reject(new Error('permission denied'));
       document.pointerLockElement = document.body;
       document.emit('pointerlockchange');
     }
   };
   const counters = { frames: 0, starts: 0, rooms: 0 };
+  const settings = { volume: 30, instantDialogue };
+  const audioCalls = [];
   const G = {
+    Preferences: { get() { return settings; }, set(changes) { return Object.assign(settings, changes); } },
+    Audio: { init() {}, startDrone() {}, stopDrone() {}, setPaused(value) { audioCalls.push(value); },
+      setVolume(value) { audioCalls.push(value); } },
     Story: { chapters: { 1: { startRoom: 'bedroom', name: 'Intro', events: [] } } },
     World3D: {
       init() { counters.starts++; },
@@ -58,7 +67,7 @@ function boot({ hasThree = true, rejectCapture = false } = {}) {
     requestAnimationFrame: () => ++counters.frames, setTimeout: () => 0 };
   vm.runInNewContext(instrumented, sandbox);
   window.emit('load');
-  return { ...sandbox.probe, window, document, overlay, button, status, counters,
+  return { ...sandbox.probe, window, document, overlay, button, status, counters, volume, level, instant, settings, audioCalls,
     start: () => button.emit('click') };
 }
 
@@ -126,4 +135,32 @@ test('chapter transition keeps existing dialogue visible', () => {
   game.DLG.active = false;
   game.checkProgress(.016);
   assert.equal(game.state.flags.ch2done, true);
+});
+
+test('legacy mouse-lock failure exposes the focused retry without restarting', () => {
+  const game = boot({ legacyDenial: true });
+  game.start();
+  assert.equal(game.button.textContent, 'Retomar jogo');
+  assert.equal(game.button.focused, true);
+  assert.match(game.status.textContent, /recusada/);
+  game.start();
+  assert.equal(game.counters.rooms, 1);
+});
+
+test('menu preferences apply to audio and instant dialogue without advancing it', () => {
+  const game = boot();
+  assert.equal(game.level.textContent, '30%');
+  game.volume.value = '0';
+  game.volume.emit('input');
+  assert.equal(game.level.textContent, '0%');
+  assert.equal(game.audioCalls.at(-1), 0);
+  game.instant.checked = true;
+  game.instant.emit('change');
+  game.start();
+  game.DLG.show('Resposta', { choices: [{ text: 'A' }] });
+  assert.equal(game.DLG.display, 'Resposta');
+  assert.equal(game.DLG.active, true);
+  assert.equal(game.audioCalls.at(-1), false);
+  game.document.exitPointerLock();
+  assert.equal(game.audioCalls.at(-1), true);
 });

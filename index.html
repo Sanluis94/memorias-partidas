@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Memorias Partidas - Terror psicologico 3D inspirado em Layers of Fear">
-  <title>Memorias Partidas</title>
+  <meta name="description" content="Memórias Partidas: terror psicológico 3D">
+  <title>Memórias Partidas</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
@@ -18,8 +18,21 @@
       <div class="start-content">
         <h1 id="game-title">MEMÓRIAS PARTIDAS</h1>
         <p class="subtitle">Um pesadelo quântico</p>
+        <p class="intro">Explore um apartamento familiar e reconstrua as lembranças de André Meira.</p>
         <button id="start-game" type="button">Iniciar jogo</button>
-        <p class="instruction">WASD: mover &middot; E: interagir &middot; Tab: invent&aacute;rio</p>
+        <details class="menu-panel">
+          <summary>Controles e aviso de conteúdo</summary>
+          <p>WASD: mover · Mouse: olhar · E: interagir · Tab: inventário · Esc: pausar</p>
+          <p>Nos diálogos: E, Enter ou Espaço para avançar; setas ou W/S para escolher.</p>
+          <p>Terror psicológico, imagens intermitentes e sons súbitos. Use um computador com teclado e mouse.</p>
+        </details>
+        <details class="menu-panel">
+          <summary>Opções</summary>
+          <label for="audio-volume">Volume <output id="audio-volume-value" for="audio-volume">30%</output></label>
+          <input id="audio-volume" type="range" min="0" max="100" step="5" value="30">
+          <label><input id="instant-dialogue" type="checkbox"> Exibir o texto dos diálogos imediatamente</label>
+          <p class="option-note">As opções ficam neste navegador. O progresso da partida não é salvo.</p>
+        </details>
         <p id="start-status" role="status"></p>
       </div>
     </div>
@@ -29,6 +42,7 @@
   <script src="js/audio.js"></script>
   <script src="js/data/story.js"></script>
   <script src="js/world3d.js"></script>
+  <script src="js/preferences.js"></script>
   <script src="js/game3d.js"></script>
 </body>
 </html>

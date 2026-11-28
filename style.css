@@ -80,3 +80,15 @@ body {
 #start-game { background: #391724; color: #fff0f4; border: 2px solid #b85f7c; padding: 14px 16px; min-height: 44px; font: inherit; line-height: 1.5; cursor: pointer; }
 #start-game:focus-visible { outline: 3px solid #fff0f4; outline-offset: 4px; }
 #start-game:disabled { opacity: .6; cursor: not-allowed; }
+
+/* Desktop menu remains usable with narrow windows or increased text zoom. */
+#click-to-start { overflow: auto; }
+.start-content { width: min(100%, 40rem); margin: auto; }
+.start-content .intro { color: #e0cbd3; font: 1rem/1.5 system-ui, sans-serif; margin: 0 auto 1rem; }
+.menu-panel { margin-top: 1rem; padding: .75rem; border: 1px solid #825267; border-radius: .4rem; color: #f2dce5; background: #21141d; text-align: left; font: 1rem/1.5 system-ui, sans-serif; }
+.menu-panel summary { cursor: pointer; padding: .25rem; }
+.menu-panel p, .menu-panel label { display: block; margin: .6rem .25rem 0; }
+.menu-panel input[type="range"] { width: min(100%, 18rem); margin: .25rem; }
+.menu-panel input { accent-color: #e88ca7; }
+.menu-panel :focus-visible { outline: 2px solid #fff0f4; outline-offset: 3px; }
+.menu-panel .option-note { font-size: .9rem; color: #d9c6d1; }

@@ -5,7 +5,9 @@
   const Audio = {
     ctx: null,
     masterGain: null,
-    droneOsc: null,
+    droneOscillators: [],
+    volume: 0.3,
+    paused: false,
     droneGain: null,
     heartbeatInterval: null,
     initialized: false,
@@ -14,30 +16,50 @@
       if (this.initialized) return;
       this.ctx = new (window.AudioContext || window.webkitAudioContext)();
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = 0.3;
+      this.masterGain.gain.value = this.paused ? 0 : this.volume;
       this.masterGain.connect(this.ctx.destination);
       this.initialized = true;
     },
 
+    setVolume(percent) {
+      this.volume = percent / 100;
+      this._applyOutput();
+    },
+
+    setPaused(paused) {
+      this.paused = paused;
+      this._applyOutput();
+    },
+
+    _applyOutput() {
+      if (this.masterGain) this.masterGain.gain.value = this.paused ? 0 : this.volume;
+    },
+
+    stopDrone() {
+      for (const oscillator of this.droneOscillators) {
+        oscillator.stop();
+        oscillator.disconnect();
+      }
+      this.droneOscillators = [];
+      this.droneGain?.disconnect();
+      this.droneGain = null;
+      this.stopHeartbeat();
+    },
+
     /* Low frequency ambient drone */
     startDrone() {
-      if (!this.ctx) return;
+      if (!this.ctx || this.droneOscillators.length) return;
       this.droneGain = this.ctx.createGain();
       this.droneGain.gain.value = 0.06;
       this.droneGain.connect(this.masterGain);
-
-      this.droneOsc = this.ctx.createOscillator();
-      this.droneOsc.type = 'sine';
-      this.droneOsc.frequency.value = 55;
-      this.droneOsc.connect(this.droneGain);
-      this.droneOsc.start();
-
-      // Second layer
-      const osc2 = this.ctx.createOscillator();
-      osc2.type = 'sine';
-      osc2.frequency.value = 57.5;
-      osc2.connect(this.droneGain);
-      osc2.start();
+      for (const frequency of [55, 57.5]) {
+        const oscillator = this.ctx.createOscillator();
+        oscillator.type = 'sine';
+        oscillator.frequency.value = frequency;
+        oscillator.connect(this.droneGain);
+        oscillator.start();
+        this.droneOscillators.push(oscillator);
+      }
     },
 
     /* Adjust drone intensity based on coherence */

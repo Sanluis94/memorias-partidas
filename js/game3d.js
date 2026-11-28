@@ -79,7 +79,7 @@
   // Dialogue system
   const DLG = {
     active:false, text:'', display:'', idx:0, timer:0, queue:[], options:null, sel:0, isThought:false, onComplete:null,
-    show(t,o) { this.active=true; this.text=t; this.display=''; this.idx=0; this.timer=0; this.isThought=o&&o.isThought; this.options=(o&&o.choices)||null; this.sel=0; },
+    show(t,o) { this.active=true; this.text=t; this.display=''; this.idx=0; this.timer=0; if (G.Preferences?.get().instantDialogue) { this.display=t; this.idx=t.length; } this.isThought=o&&o.isThought; this.options=(o&&o.choices)||null; this.sel=0; },
     showSeq(msgs) { if(!msgs||!msgs.length)return; this.queue=msgs.slice(1); const f=msgs[0]; typeof f==='string'?this.show(f):this.show(f.text,f); },
     update(dt) {
       if(!this.active) return;
@@ -620,6 +620,8 @@
     state.mode = 'title';
     state.endingTimer = 0;
     state.ending = null;
+    G.Audio?.stopDrone();
+    G.Audio?.setPaused(true);
     if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
     document.getElementById('click-to-start').style.display = 'flex';
     const start = document.getElementById('start-game');
@@ -645,21 +647,26 @@
     showInventory = false;
     shadow.active = false; shadow.cooldown = 0;
     loadChapter(1);
-    try { G.Audio.init(); G.Audio.startDrone(); } catch(e){}
+    try { G.Audio.init(); G.Audio.setVolume(G.Preferences?.get().volume ?? 30); G.Audio.setPaused(true); G.Audio.startDrone(); } catch(e){}
     lastTime = performance.now();
   }
 
+  function reportCaptureError() {
+    if (state.mode !== 'playing' || document.pointerLockElement) return;
+    const status = document.getElementById('start-status');
+    const start = document.getElementById('start-game');
+    status.textContent = 'A captura do mouse foi recusada. Tente retomar pelo botão.';
+    document.getElementById('click-to-start').style.display = 'flex';
+    start.textContent = 'Retomar jogo';
+    start.focus();
+  }
+
   function requestMouseCapture() {
-    const report = () => {
-      const status = document.getElementById('start-status');
-      status.textContent = 'A captura do mouse foi recusada. Clique para tentar novamente.';
-      document.getElementById('click-to-start').style.display = 'flex';
-    };
     try {
       const result = document.body.requestPointerLock();
-      if (result && typeof result.catch === 'function') result.catch(report);
+      if (result && typeof result.catch === 'function') result.catch(reportCaptureError);
     } catch (error) {
-      report();
+      reportCaptureError();
     }
   }
 
@@ -673,6 +680,22 @@
     const overlay = document.getElementById('click-to-start');
     const button = document.getElementById('start-game');
     const status = document.getElementById('start-status');
+    const volume = document.getElementById('audio-volume');
+    const level = document.getElementById('audio-volume-value');
+    const instant = document.getElementById('instant-dialogue');
+    const prefs = G.Preferences;
+    if (prefs && volume && level && instant) {
+      const setVolume = value => {
+        volume.value = String(value);
+        level.textContent = value + '%';
+        G.Audio?.setVolume(value);
+      };
+      const settings = prefs.get();
+      setVolume(settings.volume);
+      instant.checked = settings.instantDialogue;
+      volume.addEventListener('input', () => setVolume(prefs.set({ volume: Number(volume.value) }).volume));
+      instant.addEventListener('change', () => prefs.set({ instantDialogue: instant.checked }));
+    }
     button.addEventListener('click', () => {
       if (state.mode === 'playing' && !document.pointerLockElement) {
         requestMouseCapture();
@@ -700,23 +723,21 @@
       requestMouseCapture();
     });
 
+    document.addEventListener('pointerlockerror', reportCaptureError);
     document.addEventListener('pointerlockchange', () => {
       clearKeys();
       button.textContent = state.mode === 'playing' && !document.pointerLockElement ? 'Retomar jogo' : 'Iniciar jogo';
       if (document.pointerLockElement) {
+        G.Audio?.setPaused(false);
         overlay.style.display = 'none';
         status.textContent = '';
       } else if (state.mode === 'playing') {
+        G.Audio?.setPaused(true);
         overlay.style.display = 'flex';
-        status.textContent = 'Jogo pausado. Clique para retomar.';
+        status.textContent = 'Jogo pausado. Pressione Enter no botão Retomar jogo ou clique nele.';
+        button.focus();
       }
     });
 
-    // Re-lock pointer on click
-    document.addEventListener('click', event => {
-      if (state.mode === 'playing' && !document.pointerLockElement && !overlay.contains(event.target)) {
-        requestMouseCapture();
-      }
-    });
   });
 })();
